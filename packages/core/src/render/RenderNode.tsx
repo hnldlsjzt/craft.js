@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { DefaultRender } from './DefaultRender';
+import { NodeRenderErrorBoundary } from './NodeErrorBoundary';
 
 import { useInternalEditor } from '../editor/useInternalEditor';
 import { useInternalNode } from '../nodes/useInternalNode';
@@ -22,7 +23,7 @@ const ON_RENDER_SUBSCRIPTION = {
 } as const;
 
 export const RenderNodeToElement = ({ render }: RenderNodeToElementProps) => {
-  const { hidden } = useInternalNode((node) => ({
+  const { id, hidden } = useInternalNode((node) => ({
     hidden: node.data.hidden,
   }));
 
@@ -38,5 +39,15 @@ export const RenderNodeToElement = ({ render }: RenderNodeToElementProps) => {
     return null;
   }
 
-  return React.createElement(onRender, { render: render || <DefaultRender /> });
+  const guardedRender = (
+    <NodeRenderErrorBoundary nodeId={id} phase="node">
+      {render || <DefaultRender />}
+    </NodeRenderErrorBoundary>
+  );
+
+  return (
+    <NodeRenderErrorBoundary nodeId={id} phase="renderShell">
+      {React.createElement(onRender, { render: guardedRender })}
+    </NodeRenderErrorBoundary>
+  );
 };

@@ -79,6 +79,12 @@ const getDocumentChangeSource = (action: {
   return 'user-edit';
 };
 
+const SYNCED_RENDER_ERROR_OPTIONS = [
+  'renderErrorFallback',
+  'onRenderError',
+  'onRenderRecover',
+] as const;
+
 /**
  * A React Component that provides the Editor context
  */
@@ -251,18 +257,40 @@ export const Editor = ({ children, ...options }: EditorProps) => {
     const documentChangeCallback =
       options.onDocumentChange !== undefined &&
       current.onDocumentChange !== options.onDocumentChange;
-    if (!changePolicy && !changeCallback && !documentChangeCallback) return;
+    const renderErrorOptions = {
+      renderErrorFallback: options.renderErrorFallback,
+      onRenderError: options.onRenderError,
+      onRenderRecover: options.onRenderRecover,
+    };
+    const changedRenderErrorOptions = SYNCED_RENDER_ERROR_OPTIONS.filter(
+      (key) => current[key] !== renderErrorOptions[key]
+    );
+    if (
+      !changePolicy &&
+      !changeCallback &&
+      !documentChangeCallback &&
+      changedRenderErrorOptions.length === 0
+    ) {
+      return;
+    }
     context.actions.setOptions((editorOptions) => {
       if (changePolicy) editorOptions.editAccess = options.editAccess;
       if (changeCallback) editorOptions.onEditDenied = options.onEditDenied;
       if (documentChangeCallback)
         editorOptions.onDocumentChange = options.onDocumentChange;
+      changedRenderErrorOptions.forEach((key) => {
+        (editorOptions as Record<string, unknown>)[key] =
+          renderErrorOptions[key];
+      });
     });
   }, [
     context,
     options.editAccess,
     options.onEditDenied,
     options.onDocumentChange,
+    options.renderErrorFallback,
+    options.onRenderError,
+    options.onRenderRecover,
   ]);
 
   if (!context) {
