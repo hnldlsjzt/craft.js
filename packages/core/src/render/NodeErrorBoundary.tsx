@@ -82,7 +82,7 @@ class FallbackSafetyBoundary extends Component<
     }
   }
 
-  render() {
+  render(): React.ReactNode {
     if (this.state.hasError) {
       return <DefaultErrorBox nodeId={this.props.nodeId} />;
     }
@@ -300,7 +300,7 @@ export class NodeRenderErrorBoundary extends Component<
     });
   };
 
-  render() {
+  render(): React.ReactNode {
     if (this.state.hasError && this.state.error) {
       return (
         <NodeErrorFallbackHost

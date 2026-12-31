@@ -276,9 +276,25 @@ async function verifyPackage(tarball, reactVersion) {
   fs.writeFileSync(
     path.join(consumer, 'consumer.ts'),
     `
-import { EditAccessPolicy, EditDenied, EditorStore, Options } from '${metadata.name}';
+import {
+  DefaultNodeRenderErrorFallback,
+  EditAccessPolicy,
+  EditDenied,
+  EditorStore,
+  NodeRenderErrorBoundary,
+  NodeRenderErrorFallbackProps,
+  Options,
+} from '${metadata.name}';
 const policy: EditAccessPolicy = { isGeometryProp: (path) => path[0] === 'position' };
-const options: Partial<Options> = { editAccess: policy, onEditDenied: (event: EditDenied) => { event.action.type; } };
+const fallback = (props: NodeRenderErrorFallbackProps) => DefaultNodeRenderErrorFallback(props);
+const options: Partial<Options> = {
+  editAccess: policy,
+  onEditDenied: (event: EditDenied) => { event.action.type; },
+  renderErrorFallback: fallback,
+  onRenderError: ({ nodeId, phase, error }) => { void nodeId; void phase; void error.message; },
+  onRenderRecover: ({ nodeId }) => { void nodeId; },
+};
+void NodeRenderErrorBoundary;
 declare const store: EditorStore;
 store.actions.setEditorLock('child', 'position');
 store.actions.setDOM('child', document.createElement('div'));
