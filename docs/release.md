@@ -13,7 +13,7 @@ yarn version:logic:patch
 该命令只将 `scripts/logic-package.json` 的本地 patch 版本加 1，不查询 npm。先确认本地版本与上次正式发布版本一致。例如 `0.2.16 → 0.2.17`。
 
 - minor/major：直接修改该 JSON 的 `version` 为新的稳定 `x.y.z`。
-- README：仅在需要说明功能、修复或兼容性变化时更新 `scripts/logic-package.README.md`。
+- README：在 `scripts/logic-package.README.md` 补充 `## Changes in <version>` 变更摘要（以及新增功能/兼容性说明）；CI 创建 GitHub Release 时会自动提取该小节并附上区间提交日志，避免 Release 说明为空。
 - 不修改 `packages/core/package.json` 或生成目录 `release/logic-craftjs` 的版本。
 
 ### 2. 提交并推送 main

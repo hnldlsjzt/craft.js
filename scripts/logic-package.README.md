@@ -37,6 +37,69 @@ unregistered components. Missing components render null while retaining their
 serialized data. A console warning identifies each missing component once per
 resolver and name, including production builds. The option defaults to false.
 
+## Node render error isolation
+
+Every rendered node and custom `onRender` shell is wrapped in a built-in React
+error boundary (`NodeRenderErrorBoundary`) so a throwing component cannot unmount
+sibling nodes or the surrounding editor:
+
+```tsx
+<Editor
+  resolver={{ Container, Chart }}
+  renderErrorFallback={({ nodeId, error, phase, connectors, retry }) => (
+    <div
+      ref={(el) => {
+        if (el) connectors.connect(connectors.drag(el));
+      }}
+    >
+      Node {nodeId} failed in {phase}: {error.message}
+      <button type="button" onClick={retry}>Retry</button>
+    </div>
+  )}
+  onRenderError={({ nodeId, error, phase }) => reportRenderError(nodeId, phase, error)}
+  onRenderRecover={({ nodeId }) => clearRenderError(nodeId)}
+>
+  <Frame>{/* your document */}</Frame>
+</Editor>
+```
+
+- Healthy nodes pay zero extra store subscriptions; only crashed nodes subscribe
+  to `['nodes', nodeId]` and `['options', 'renderErrorFallback']`.
+- Updating `node.data` (`setProp`, `setCustom`, child mutations) or re-hydrating
+  via `deserialize` automatically resets the boundary and fires `onRenderRecover`
+  once the node commits cleanly.
+- Faulty custom `renderErrorFallback` components are contained by an inner safety
+  boundary and fall back to the built-in error placeholder.
+- `renderErrorFallback`, `onRenderError`, and `onRenderRecover` can be updated or
+  cleared (`undefined`) at runtime via `<Editor>` props or `actions.setOptions`.
+
+## Changes in 0.2.21
+
+- Built-in per-node render error boundaries isolating both user component renders
+  (`phase: 'node'`) and custom `onRender` wrappers (`phase: 'renderShell'`).
+- Zero-overhead auto-recovery when an errored node's `node.data` or hydration
+  timestamp changes, with accurate snapshot tracking across consecutive failed
+  edits and `history.undo()`.
+- Optional `renderErrorFallback`, `onRenderError`, and `onRenderRecover` options
+  on `<Editor>` with live `actions.setOptions` updates, inner fallback crash
+  protection, and exported `NodeRenderErrorBoundary` /
+  `DefaultNodeRenderErrorFallback`.
+- Sync core and vendored utils verification patches in
+  `scripts/patch-deeplogic-designer.cjs`.
+
+## Changes in 0.2.20
+
+- Repair stale `node.data.parent` references during `deserialize` when a single
+  parent lists the node in `nodes` or `linkedNodes`, preventing `invalid-tree`
+  edit rejections on legacy documents.
+
+## Changes in 0.2.19
+
+- Emit a once-per-resolver console warning naming missing serialized components
+  when `allowMissingComponents` is enabled, including production builds.
+- Retry npm registry visibility confirmation after OIDC publish before creating
+  the Git tag and GitHub Release.
+
 ## Changes in 0.2.14
 
 - Opt-in editing access for persisted layer locks and temporary subtree isolation.
